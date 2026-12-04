@@ -7,6 +7,7 @@ import {
   tronBase58ToHex41,
   tronHex41ToBase58,
 } from "../src/address";
+import { decodeRevert, energyLine, envOr } from "../scripts/tron/common";
 
 const TENANT = "bullafric-internal";
 const USDT = (n: number) => BigInt(Math.round(n * 1e6));
@@ -154,6 +155,30 @@ describe("SweepController", () => {
     ).to.be.revertedWithCustomError(controller, "AddressMismatch");
   });
 
+  it("AddressMismatch reports the address the clone actually landed at, and the scripts decode it", async () => {
+    const { controller, token, child } = await setup();
+    const k = child(0);
+    const wrong = child(1).address;
+    await token.mint(wrong, USDT(10));
+    const args = [[k.salt], [wrong], await token.getAddress(), 0] as const;
+    await expect(controller.sweep(...args))
+      .to.be.revertedWithCustomError(controller, "AddressMismatch")
+      .withArgs(k.salt, wrong, k.address);
+
+    // The same revert data, as the Tron scripts receive it (contractResult[0]: hex, no 0x).
+    const data: string = await controller.sweep.staticCall(...args).then(
+      () => {
+        throw new Error("expected revert");
+      },
+      (e: any) => e.data,
+    );
+    const b58 = (a: string) => tronHex41ToBase58("41" + a.slice(2).toLowerCase());
+    expect(decodeRevert(data.slice(2))).to.equal(
+      `AddressMismatch(salt ${k.salt}, expected ${b58(wrong)}, actual ${b58(k.address)})`,
+    );
+    expect(decodeRevert(undefined)).to.equal("(no revert data)");
+  });
+
   it("enforces access control", async () => {
     const { controller, impl, token, outsider, child } = await setup();
     const k = child(0);
@@ -176,5 +201,24 @@ describe("SweepController", () => {
     );
     await expect(fwd.initialize(outsider.address)).to.be.revertedWithCustomError(fwd, "AlreadyInitialized");
     await expect(impl.initialize(outsider.address)).to.be.revertedWithCustomError(impl, "AlreadyInitialized");
+  });
+});
+
+describe("Tron script helpers", () => {
+  it("envOr treats an empty value (as copied from .env.example) as unset", () => {
+    process.env.__SPIKE_TEST_EMPTY = "";
+    process.env.__SPIKE_TEST_SET = "TXYZ";
+    expect(envOr("__SPIKE_TEST_EMPTY", "fallback")).to.equal("fallback");
+    expect(envOr("__SPIKE_TEST_UNSET", "fallback")).to.equal("fallback");
+    expect(envOr("__SPIKE_TEST_SET", "fallback")).to.equal("TXYZ");
+    delete process.env.__SPIKE_TEST_EMPTY;
+    delete process.env.__SPIKE_TEST_SET;
+  });
+
+  it("energyLine reports bandwidth paid by burning TRX, not just staked/free bandwidth", () => {
+    const line = energyLine("x", { receipt: { energy_usage_total: 1000, energy_fee: 210000, net_fee: 345000, result: "SUCCESS" } });
+    expect(line).to.equal(
+      "x: energy 1000, bandwidth 0 (staked/free) + 0.345 TRX burned for bandwidth, TRX burned total 0.555, result SUCCESS",
+    );
   });
 });

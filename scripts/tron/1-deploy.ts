@@ -5,18 +5,18 @@
  *   npm run tron:deploy
  */
 import { predictTronAddress, saltFor } from "../../src/address";
-import { client, deploy, energyLine, evm20, saveDeployments, send } from "./common";
+import { client, decodeRevert, deploy, energyLine, envOr, evm20, saveDeployments, send } from "./common";
 
 async function main() {
   const tw = client();
   const relayer = tw.defaultAddress.base58 as string;
-  const master = process.env.MASTER_ADDRESS ?? relayer;
+  const master = envOr("MASTER_ADDRESS", relayer);
   console.log(`Relayer ${relayer}\nMaster  ${master}${master === relayer ? "  (same as relayer; set MASTER_ADDRESS to separate)" : ""}`);
 
   const implementation = await deploy(tw, "Forwarder");
   const controller = await deploy(tw, "SweepController", ["address", "address"], [evm20(implementation), evm20(master)]);
 
-  let token = process.env.USDT_ADDRESS ?? "";
+  let token = envOr("USDT_ADDRESS", "");
   const tokenIsMock = !token;
   if (tokenIsMock) {
     token = await deploy(tw, "TronUsdtLike");
@@ -31,7 +31,10 @@ async function main() {
   const predicted = predictTronAddress(controller, canarySalt, implementation);
   const info = await send(tw, controller, "deploy(bytes32[],address[])", ["bytes32[]", "address[]"], [[canarySalt], [evm20(predicted)]]);
   if (info.receipt?.result !== "SUCCESS") {
-    console.error(`\nCANARY FAILED: clone did not land at ${predicted}. contractResult: ${info.contractResult?.[0] ?? "(none)"}`);
+    console.error(`\nCANARY FAILED: clone did not land at ${predicted}. receipt: ${info.receipt?.result}`);
+    console.error(`  contractResult: ${info.contractResult?.[0] ?? "(none)"}`);
+    console.error(`  decoded: ${decodeRevert(info.contractResult?.[0])}`);
+    console.error(`  controller ${controller}, implementation ${implementation}, salt ${canarySalt}`);
     console.error("Do NOT run tron:fund. Decode the AddressMismatch revert data and fix predictTronAddressHex in src/address.ts.");
     process.exit(2);
   }

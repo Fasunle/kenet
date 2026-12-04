@@ -5,15 +5,24 @@ import { TronWeb } from "tronweb";
 import { AbiCoder, Interface } from "ethers";
 import { to20, tronHex41ToBase58 } from "../../src/address";
 
-export const FEE_LIMIT_SUN = Number(process.env.FEE_LIMIT_SUN ?? 1_500_000_000); // 1,500 TRX ceiling per tx
+/**
+ * Reads an env var, treating "" like unset. `.env.example` ships keys with empty values
+ * (e.g. `MASTER_ADDRESS=`), and `process.env.X ?? fallback` would keep the empty string.
+ */
+export function envOr(name: string, fallback: string): string {
+  const v = process.env[name]?.trim();
+  return v ? v : fallback;
+}
+
+export const FEE_LIMIT_SUN = Number(envOr("FEE_LIMIT_SUN", "1500000000")); // 1,500 TRX ceiling per tx
 const DEPLOYMENTS_FILE = path.join(__dirname, "../../deployments/nile.json");
 
 export function client(): TronWeb {
-  const privateKey = process.env.NILE_PRIVATE_KEY;
+  const privateKey = envOr("NILE_PRIVATE_KEY", "");
   if (!privateKey) throw new Error("Set NILE_PRIVATE_KEY in .env (relayer account, Nile testnet only)");
   return new TronWeb({
-    fullHost: process.env.TRON_FULL_HOST ?? "https://nile.trongrid.io",
-    headers: process.env.TRONGRID_API_KEY ? { "TRON-PRO-API-KEY": process.env.TRONGRID_API_KEY } : undefined,
+    fullHost: envOr("TRON_FULL_HOST", "https://nile.trongrid.io"),
+    headers: envOr("TRONGRID_API_KEY", "") ? { "TRON-PRO-API-KEY": envOr("TRONGRID_API_KEY", "") } : undefined,
     privateKey,
   });
 }
@@ -145,9 +154,35 @@ export function decodeLogs(info: any) {
   return out;
 }
 
+/**
+ * Decodes SweepController revert data (Tron `contractResult[0]`, hex with or without 0x).
+ * AddressMismatch addresses are shown in Tron base58 so `actual` can be compared with the prediction.
+ */
+export function decodeRevert(data: string | undefined): string {
+  const hex = "0x" + (data ?? "").replace(/^0x/, "");
+  if (hex === "0x") return "(no revert data)";
+  try {
+    const err = artifact("SweepController").iface.parseError(hex);
+    if (!err) return `unknown revert ${hex}`;
+    if (err.name === "AddressMismatch") {
+      const [salt, expected, actual] = err.args as unknown as [string, string, string];
+      const b58 = (a: string) => tronHex41ToBase58("41" + a.slice(2).toLowerCase());
+      return `AddressMismatch(salt ${salt}, expected ${b58(expected)}, actual ${b58(actual)})`;
+    }
+    return `${err.name}(${err.args.map(String).join(", ")})`;
+  } catch {
+    return `unknown revert ${hex}`;
+  }
+}
+
+/**
+ * One-line resource summary. Bandwidth is reported both ways because when the account's free/staked
+ * bandwidth runs out, Tron burns TRX instead and `net_usage` is 0 while `net_fee` carries the cost.
+ */
 export function energyLine(label: string, info: any) {
   const r = info.receipt ?? {};
   const energy = r.energy_usage_total ?? 0;
   const burnedTrx = ((r.energy_fee ?? 0) + (r.net_fee ?? 0)) / 1e6;
-  return `${label}: energy ${energy}, bandwidth ${r.net_usage ?? 0}, TRX burned ${burnedTrx}, result ${r.result ?? "?"}`;
+  const bandwidth = `bandwidth ${r.net_usage ?? 0} (staked/free) + ${(r.net_fee ?? 0) / 1e6} TRX burned for bandwidth`;
+  return `${label}: energy ${energy}, ${bandwidth}, TRX burned total ${burnedTrx}, result ${r.result ?? "?"}`;
 }

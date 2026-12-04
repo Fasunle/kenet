@@ -6,15 +6,15 @@
  *   CHILDREN=3 AMOUNT=5 npm run tron:fund
  */
 import { predictTronAddress, saltFor } from "../../src/address";
-import { client, energyLine, evm20, loadDeployments, saveDeployments, send, tokenBalance } from "./common";
+import { client, energyLine, envOr, evm20, loadDeployments, saveDeployments, send, tokenBalance } from "./common";
 
-const TENANT = process.env.TENANT_ID ?? "bullafric-spike";
+const TENANT = envOr("TENANT_ID", "bullafric-spike");
 
 async function main() {
   const tw = client();
   const d = loadDeployments();
-  const n = Number(process.env.CHILDREN ?? 10);
-  const amount = BigInt(Math.round(Number(process.env.AMOUNT ?? 25) * 1e6));
+  const n = Number(envOr("CHILDREN", "10"));
+  const amount = BigInt(Math.round(Number(envOr("AMOUNT", "25")) * 1e6));
 
   const children = Array.from({ length: n }, (_, index) => {
     const salt = saltFor(TENANT, index);

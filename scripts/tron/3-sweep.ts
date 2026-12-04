@@ -8,7 +8,7 @@
  * If this reverts with AddressMismatch, the Tron CREATE2 formula in src/address.ts is wrong:
  * no funds move, and the revert data shows the address TVM actually produced.
  */
-import { client, decodeLogs, energyLine, evm20, loadDeployments, send, tokenBalance } from "./common";
+import { client, decodeLogs, decodeRevert, energyLine, evm20, loadDeployments, send, tokenBalance } from "./common";
 
 async function sweep(label: string, salts: string[], addresses: string[]) {
   const tw = client();
@@ -23,7 +23,8 @@ async function sweep(label: string, salts: string[], addresses: string[]) {
   console.log(`\n${energyLine(label, info)}`);
   if (info.receipt?.result !== "SUCCESS") {
     console.log(`  Reverted. contractResult: ${info.contractResult?.[0] ?? "(none)"}`);
-    console.log("  If the selector is AddressMismatch, the Tron address formula needs correcting.");
+    console.log(`  decoded: ${decodeRevert(info.contractResult?.[0])}`);
+    console.log("  If this is AddressMismatch, the Tron address formula needs correcting.");
     return info;
   }
   const events = decodeLogs(info);
@@ -44,14 +45,14 @@ async function main() {
 
   const before = await tokenBalance(tw, d.token, d.master);
 
-  // 1) One child alone: first-time deploy + sweep.
-  await sweep("Sweep 1 child (deploy + sweep)", [kids[0].salt], [kids[0].address]);
+  // 1) One child alone. First run: deploy + sweep. Later runs: sweep only (see the "deployed" count).
+  await sweep("Sweep 1 child", [kids[0].salt], [kids[0].address]);
 
   // 2) The rest in one batch.
   const rest = kids.slice(1);
   if (rest.length) {
     await sweep(
-      `Sweep ${rest.length} children in one tx (deploy + sweep)`,
+      `Sweep ${rest.length} children in one tx`,
       rest.map((k) => k.salt),
       rest.map((k) => k.address),
     );
