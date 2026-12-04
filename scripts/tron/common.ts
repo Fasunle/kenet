@@ -126,7 +126,12 @@ export async function tokenBalance(tw: TronWeb, token: string, holder: string): 
 export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 180_000): Promise<any> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    const info: any = await tw.trx.getTransactionInfo(txid);
+    // The tx is already broadcast here; a transient network error (seen on Nile: DNS ENOTFOUND)
+    // must not abort the script, or a re-run may repeat work. Keep polling until the timeout.
+    const info: any = await tw.trx.getTransactionInfo(txid).catch((e: any) => {
+      console.warn(`  (retrying receipt for ${txid}: ${e?.code ?? e?.message ?? e})`);
+      return null;
+    });
     if (info && info.id) return info;
     await new Promise((r) => setTimeout(r, 3000));
   }
