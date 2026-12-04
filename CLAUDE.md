@@ -7,7 +7,7 @@ The plan's "Design rules" are binding; ask before changing one.
 **Workflow:** build every feature SDLC-style, as described in [`ai-docs/SDLC.md`](ai-docs/SDLC.md):
 requirements → design (owner approves anything touching contracts, money, keys or schema) →
 feature branch → tests and build → verify → review → merge only after owner approval.
-Never commit straight to `master`.
+Never commit straight to `main`.
 
 ## Commands
 
