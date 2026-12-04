@@ -1,0 +1,153 @@
+import "dotenv/config";
+import fs from "fs";
+import path from "path";
+import { TronWeb } from "tronweb";
+import { AbiCoder, Interface } from "ethers";
+import { to20, tronHex41ToBase58 } from "../../src/address";
+
+export const FEE_LIMIT_SUN = Number(process.env.FEE_LIMIT_SUN ?? 1_500_000_000); // 1,500 TRX ceiling per tx
+const DEPLOYMENTS_FILE = path.join(__dirname, "../../deployments/nile.json");
+
+export function client(): TronWeb {
+  const privateKey = process.env.NILE_PRIVATE_KEY;
+  if (!privateKey) throw new Error("Set NILE_PRIVATE_KEY in .env (relayer account, Nile testnet only)");
+  return new TronWeb({
+    fullHost: process.env.TRON_FULL_HOST ?? "https://nile.trongrid.io",
+    headers: process.env.TRONGRID_API_KEY ? { "TRON-PRO-API-KEY": process.env.TRONGRID_API_KEY } : undefined,
+    privateKey,
+  });
+}
+
+/** Reads ABI + bytecode from Hardhat artifacts (run `npm run compile` first). */
+export function artifact(name: "Forwarder" | "SweepController" | "TronUsdtLike") {
+  const file =
+    name === "TronUsdtLike"
+      ? "artifacts/contracts/mocks/MockTokens.sol/TronUsdtLike.json"
+      : `artifacts/contracts/${name}.sol/${name}.json`;
+  const json = JSON.parse(fs.readFileSync(path.join(__dirname, "../..", file), "utf8"));
+  return { abi: json.abi, bytecode: json.bytecode as string, iface: new Interface(json.abi) };
+}
+
+export type Deployments = {
+  relayer: string;
+  master: string;
+  implementation: string;
+  controller: string;
+  token: string;
+  tokenIsMock: boolean;
+  children?: { index: number; salt: string; address: string }[];
+};
+
+export function loadDeployments(): Deployments {
+  if (!fs.existsSync(DEPLOYMENTS_FILE)) throw new Error("No deployments/nile.json yet. Run `npm run tron:deploy` first.");
+  return JSON.parse(fs.readFileSync(DEPLOYMENTS_FILE, "utf8"));
+}
+
+export function saveDeployments(d: Deployments) {
+  fs.mkdirSync(path.dirname(DEPLOYMENTS_FILE), { recursive: true });
+  fs.writeFileSync(DEPLOYMENTS_FILE, JSON.stringify(d, null, 2));
+}
+
+/** ABI-encodes args with ethers. Tron addresses are converted to their 20-byte form. */
+export function encode(types: string[], values: unknown[]): string {
+  return AbiCoder.defaultAbiCoder().encode(types, values);
+}
+export const evm20 = to20;
+
+export async function deploy(tw: TronWeb, name: "Forwarder" | "SweepController" | "TronUsdtLike", types: string[] = [], values: unknown[] = []) {
+  const { abi, bytecode } = artifact(name);
+  const tx = await tw.transactionBuilder.createSmartContract(
+    {
+      abi,
+      bytecode: bytecode.replace(/^0x/, ""),
+      feeLimit: FEE_LIMIT_SUN,
+      callValue: 0,
+      userFeePercentage: 100, // caller (our relayer) pays all Energy; see spec section 5
+      originEnergyLimit: 10_000_000,
+      rawParameter: types.length ? encode(types, values) : undefined,
+      name,
+    } as any,
+    tw.defaultAddress.hex as string,
+  );
+  const signed = await tw.trx.sign(tx);
+  const res: any = await tw.trx.sendRawTransaction(signed);
+  if (!res.result) throw new Error(`Deploy ${name} rejected: ${JSON.stringify(res)}`);
+  const info = await waitForInfo(tw, signed.txID);
+  if (info.receipt?.result !== "SUCCESS") throw new Error(`Deploy ${name} failed: ${JSON.stringify(info.receipt)}`);
+  const address = tronHex41ToBase58((signed as any).contract_address);
+  console.log(`  ${name} deployed at ${address}  (energy ${info.receipt?.energy_usage_total ?? 0})`);
+  return address;
+}
+
+/** Sends a state-changing call with pre-encoded parameters and waits for the receipt. */
+export async function send(tw: TronWeb, contract: string, signature: string, types: string[], values: unknown[]) {
+  const { transaction, result } = (await tw.transactionBuilder.triggerSmartContract(
+    contract,
+    signature,
+    { feeLimit: FEE_LIMIT_SUN, callValue: 0, rawParameter: encode(types, values) } as any,
+    [],
+    tw.defaultAddress.hex as string,
+  )) as any;
+  if (!result?.result) throw new Error(`Build ${signature} failed: ${JSON.stringify(result)}`);
+  const signed = await tw.trx.sign(transaction);
+  const res: any = await tw.trx.sendRawTransaction(signed);
+  if (!res.result) throw new Error(`${signature} rejected: ${JSON.stringify(res)}`);
+  return waitForInfo(tw, signed.txID);
+}
+
+/** Read-only call. Returns the raw hex result. */
+export async function call(tw: TronWeb, contract: string, signature: string, types: string[], values: unknown[]) {
+  const r: any = await tw.transactionBuilder.triggerConstantContract(
+    contract,
+    signature,
+    { rawParameter: encode(types, values) } as any,
+    [],
+    tw.defaultAddress.hex as string,
+  );
+  // A simulated revert can still report result.result = true; check the inner code too.
+  if (r?.transaction?.ret?.[0]?.ret === "REVERT") throw new Error(`${signature} reverted in simulation`);
+  return "0x" + (r.constant_result?.[0] ?? "");
+}
+
+export async function tokenBalance(tw: TronWeb, token: string, holder: string): Promise<bigint> {
+  const hex = await call(tw, token, "balanceOf(address)", ["address"], [evm20(holder)]);
+  return BigInt(hex === "0x" ? 0 : hex);
+}
+
+export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 90_000): Promise<any> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const info: any = await tw.trx.getTransactionInfo(txid);
+    if (info && info.id) return info;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw new Error(`Timed out waiting for ${txid}`);
+}
+
+/** Decodes SweepController events from a Tron transaction info's logs. */
+export function decodeLogs(info: any) {
+  const { iface } = artifact("SweepController");
+  const out: { name: string; args: Record<string, unknown> }[] = [];
+  for (const log of info.log ?? []) {
+    try {
+      const parsed = iface.parseLog({ topics: log.topics.map((t: string) => "0x" + t), data: "0x" + (log.data ?? "") });
+      if (!parsed) continue;
+      const args: Record<string, unknown> = {};
+      parsed.fragment.inputs.forEach((input, i) => {
+        const v = parsed.args[i];
+        args[input.name] = input.type === "address" ? tronHex41ToBase58("41" + String(v).slice(2).toLowerCase()) : v;
+      });
+      out.push({ name: parsed.name, args });
+    } catch {
+      /* not ours (e.g. token Transfer events) */
+    }
+  }
+  return out;
+}
+
+export function energyLine(label: string, info: any) {
+  const r = info.receipt ?? {};
+  const energy = r.energy_usage_total ?? 0;
+  const burnedTrx = ((r.energy_fee ?? 0) + (r.net_fee ?? 0)) / 1e6;
+  return `${label}: energy ${energy}, bandwidth ${r.net_usage ?? 0}, TRX burned ${burnedTrx}, result ${r.result ?? "?"}`;
+}

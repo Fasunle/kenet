@@ -1,0 +1,41 @@
+/**
+ * Step 2: compute N child addresses OFF-CHAIN (nothing deployed yet) and send test USDT to each.
+ * This is the "deposit arrives before the contract exists" case.
+ *
+ *   npm run tron:fund            # 10 children, 25 USDT each
+ *   CHILDREN=3 AMOUNT=5 npm run tron:fund
+ */
+import { predictTronAddress, saltFor } from "../../src/address";
+import { client, energyLine, evm20, loadDeployments, saveDeployments, send, tokenBalance } from "./common";
+
+const TENANT = process.env.TENANT_ID ?? "bullafric-spike";
+
+async function main() {
+  const tw = client();
+  const d = loadDeployments();
+  const n = Number(process.env.CHILDREN ?? 10);
+  const amount = BigInt(Math.round(Number(process.env.AMOUNT ?? 25) * 1e6));
+
+  const children = Array.from({ length: n }, (_, index) => {
+    const salt = saltFor(TENANT, index);
+    return { index, salt, address: predictTronAddress(d.controller, salt, d.implementation) };
+  });
+
+  console.log(`Funding ${n} undeployed child addresses with ${Number(amount) / 1e6} USDT each:`);
+  for (const c of children) {
+    const info = await send(tw, d.token, "transfer(address,uint256)", ["address", "uint256"], [evm20(c.address), amount]);
+    const code = await tw.trx.getContract(c.address).catch(() => null);
+    console.log(
+      `  #${c.index} ${c.address}  balance ${(await tokenBalance(tw, d.token, c.address)) / 1_000_000n} USDT, deployed: ${code && (code as any).bytecode ? "yes" : "no"}`,
+    );
+    console.log(`     ${energyLine("deposit tx", info)}`);
+  }
+
+  saveDeployments({ ...d, children });
+  console.log("\nSaved children to deployments/nile.json. Next: npm run tron:sweep");
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
