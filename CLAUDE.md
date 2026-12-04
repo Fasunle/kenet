@@ -7,12 +7,13 @@ The plan's "Design rules" are binding; ask before changing one.
 **Workflow:** build every feature SDLC-style, as described in [`ai-docs/SDLC.md`](ai-docs/SDLC.md):
 requirements → design (owner approves anything touching contracts, money, keys or schema) →
 feature branch → tests and build → verify → review → merge only after owner approval.
-Never commit straight to `main`.
+Never commit straight to `main`. **Code coverage must be at least 80%** (`npm run coverage`).
 
 ## Commands
 
 - `npm test`: Hardhat tests (run from a `C:\...` cwd on Windows; see ai-docs/README.md).
 - `npm run typecheck`
+- `npm run coverage`: must stay ≥ 80% (statements, branches, functions, lines) for Solidity and TypeScript.
 - Nile spike, in order: `npm run tron:deploy`, `tron:fund`, `tron:sweep`; optional `tron:frozen`.
   These need `.env` (see `.env.example`) with a Nile testnet key and spend testnet TRX.
 

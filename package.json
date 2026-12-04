@@ -9,7 +9,10 @@
     "tron:deploy": "hardhat compile --quiet && ts-node scripts/tron/1-deploy.ts",
     "tron:fund": "ts-node scripts/tron/2-fund-children.ts",
     "tron:sweep": "ts-node scripts/tron/3-sweep.ts",
-    "tron:frozen": "ts-node scripts/tron/4-frozen-child.ts"
+    "tron:frozen": "ts-node scripts/tron/4-frozen-child.ts",
+    "coverage": "npm run coverage:sol && npm run coverage:ts",
+    "coverage:sol": "hardhat coverage && node scripts/check-coverage.js coverage/coverage-summary.json 80",
+    "coverage:ts": "c8 --check-coverage --statements 80 --branches 80 --functions 80 --lines 80 --reporter=text --reporter=html --reports-dir=coverage-ts --include=src/** --include=scripts/tron/common.ts hardhat test"
   },
   "keywords": [],
   "author": "",
@@ -24,10 +27,12 @@
     "@types/chai": "^4.3.20",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
+    "c8": "^12.0.0",
     "chai": "^4.5.0",
     "ethers": "^6.17.0",
     "hardhat": "^2.30.0",
     "solc": "^0.8.20",
+    "solidity-coverage": "^0.8.17",
     "ts-node": "^10.9.2",
     "typescript": "~5.6"
   },

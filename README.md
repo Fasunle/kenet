@@ -30,7 +30,7 @@ Windows: run from a shell whose working directory starts with an uppercase drive
 If the cwd is `c:\...` (VS Code's integrated terminal can do this), Node loads `chai` twice and
 `.to.emit` / `.revertedWithCustomError` fail with "Invalid Chai property".
 
-Expected: 14 passing. Two lines print EVM gas as a reference point (about 1.06M gas for deploying
+Expected: 40 passing. `npm run coverage` checks coverage stays at or above 80%. Two lines print EVM gas as a reference point (about 1.06M gas for deploying
 and sweeping 10 children in one tx; about 56k to re-sweep an already deployed child).
 
 ## 2. Run on Tron Nile testnet

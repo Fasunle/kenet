@@ -58,3 +58,24 @@ contract FreezableToken is MockToken {
         super._move(from, to, amount);
     }
 }
+
+/// @notice Token whose transfer() lies, to exercise Forwarder's balance-delta check.
+///         mode 0: returns true, moves nothing. 1: moves half. 2: credits the sender instead.
+contract MisbehavingToken is MockToken {
+    uint8 public mode;
+
+    constructor() MockToken("Misbehaving USD", "MISB") {}
+
+    function setMode(uint8 mode_) external {
+        mode = mode_;
+    }
+
+    function transfer(address to, uint256 amount) external override returns (bool) {
+        if (mode == 1) {
+            _move(msg.sender, to, amount / 2);
+        } else if (mode == 2) {
+            balanceOf[msg.sender] += amount;
+        }
+        return true;
+    }
+}

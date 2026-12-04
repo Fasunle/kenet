@@ -17,6 +17,7 @@ holds what an AI session needs in order to pick up the work correctly.
 - **Testnet only** unless a task says "mainnet" and the owner has approved that specific step.
   This includes read-only calls to mainnet nodes.
 - **Never print or commit secrets.** `.env` and `deployments/` are gitignored.
+- **Code coverage ≥ 80%** on every metric (`npm run coverage`); see `SDLC.md` for scope.
 - **Tick a task only when its "Done when" check passes**, and add a line to the plan's progress log.
 - **If a task is wrong or too big, stop and say so.** Don't change scope quietly.
 

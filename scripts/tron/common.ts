@@ -49,14 +49,15 @@ export type Deployments = {
   children?: { index: number; salt: string; address: string }[];
 };
 
-export function loadDeployments(): Deployments {
-  if (!fs.existsSync(DEPLOYMENTS_FILE)) throw new Error("No deployments/nile.json yet. Run `npm run tron:deploy` first.");
-  return JSON.parse(fs.readFileSync(DEPLOYMENTS_FILE, "utf8"));
+/** `file` is for tests; scripts use the default deployments/nile.json. */
+export function loadDeployments(file = DEPLOYMENTS_FILE): Deployments {
+  if (!fs.existsSync(file)) throw new Error("No deployments/nile.json yet. Run `npm run tron:deploy` first.");
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-export function saveDeployments(d: Deployments) {
-  fs.mkdirSync(path.dirname(DEPLOYMENTS_FILE), { recursive: true });
-  fs.writeFileSync(DEPLOYMENTS_FILE, JSON.stringify(d, null, 2));
+export function saveDeployments(d: Deployments, file = DEPLOYMENTS_FILE) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(d, null, 2));
 }
 
 /** ABI-encodes args with ethers. Tron addresses are converted to their 20-byte form. */
@@ -125,7 +126,7 @@ export async function tokenBalance(tw: TronWeb, token: string, holder: string): 
   return BigInt(hex === "0x" ? 0 : hex);
 }
 
-export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 180_000): Promise<any> {
+export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 180_000, pollMs = 3000): Promise<any> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     // The tx is already broadcast here; a transient network error (seen on Nile: DNS ENOTFOUND)
@@ -135,7 +136,7 @@ export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 180_000
       return null;
     });
     if (info && info.id) return info;
-    await new Promise((r) => setTimeout(r, 3000));
+    await new Promise((r) => setTimeout(r, pollMs));
   }
   throw new Error(`Timed out waiting for ${txid}`);
 }

@@ -5,3 +5,7 @@ typechain-types
 dist
 .env
 deployments/
+coverage
+coverage-ts
+coverage.json
+.nyc_output
