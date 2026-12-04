@@ -51,15 +51,29 @@ Run `tron:fund` and `tron:sweep` again to measure sweeps of children that are al
 
 ## What to record (spike results)
 
+Measured on Nile, 2026-12-04, with Nile test USDT `TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf`, energy price 100 sun.
+Contracts: Forwarder implementation [`TSGHoLJN…`](https://nile.tronscan.org/#/contract/TSGHoLJNB8QTxfTJExfWQARHCPDMic3WMS),
+SweepController [`TF2CN9E2…`](https://nile.tronscan.org/#/contract/TF2CN9E2t9L4SJZVbfGKhH1wZdVCsNyeBr). Relayer = master.
+
 | Question | Pass condition | Result |
 | --- | --- | --- |
-| Does the off-chain Tron address match where TVM deploys the clone? | No `AddressMismatch` revert | |
-| Did deposits to undeployed addresses arrive and get swept? | Master received 250 USDT | |
-| Energy: deploy + sweep, 1 child | Record the number | |
-| Energy: deploy + sweep, 9 children in one tx (per child) | Record the number | |
-| Energy: sweep only, already deployed (per child) | Record the number | |
-| Does a failing child revert the batch? | No, it emits `SweepFailed` | Covered by local tests; optional on Nile |
-| Does the bytecode run on TVM unmodified (solc 0.8.20, evmVersion paris)? | Deploys and runs | |
+| Does the off-chain Tron address match where TVM deploys the clone? | No `AddressMismatch` revert | **Pass.** Canary landed at the predicted `TNsvVphptEcNDAnGGMqajGc1X3L7yLVRJV` ([a6dcf744…](https://nile.tronscan.org/#/transaction/a6dcf744896763848b3f196e28c94a428753eabc46ef0015aca5ce8bc8c0c3cd)); all 10 children deployed at their predictions. The `0x41` formula is correct; pinned as a test. |
+| Did deposits to undeployed addresses arrive and get swept? | Master received 250 USDT | **Pass.** 250 USDT, then 250 again in round 2. 0 failed, 0 skipped. |
+| Energy: deploy + sweep, 1 child | Record the number | **108,147** Energy; 540 bytes bandwidth (0.54 TRX); 11.35 TRX burned total. [c666942f…](https://nile.tronscan.org/#/transaction/c666942fc1412216e8e86258e2ce859d2446f5b6995369fec10d19d482d40f29) |
+| Energy: deploy + sweep, 9 children in one tx (per child) | Record the number | **107,123** per child (964,107 total); 1,052 bytes bandwidth (1.05 TRX); 97.46 TRX total, ≈10.83 TRX per child. [8b6a1179…](https://nile.tronscan.org/#/transaction/8b6a117987da816b298b9d4f9f3ca22852a770fdba7aa824e291178137e6683d) |
+| Energy: sweep only, already deployed (per child) | Record the number | **22,912** per child in a 9-child batch (206,208 total; 21.67 TRX, ≈2.41 TRX per child) [3bfaa615…](https://nile.tronscan.org/#/transaction/3bfaa61519a94b58aa32d300c4b2c4ef2acb39e3097fe624437a0a5bcd9e038b). 1 child alone: 23,936 (2.93 TRX) [210ff42b…](https://nile.tronscan.org/#/transaction/210ff42bd85116857e394b6f9b17273e878edb4388beaec6b94bdbfcb00fe05c). |
+| Does a failing child revert the batch? | No, it emits `SweepFailed` | Covered by local tests; not run on Nile |
+| Does the bytecode run on TVM unmodified (solc 0.8.20, evmVersion paris)? | Deploys and runs | **Pass.** Hardhat's stock solc 0.8.20 output; no Tron solc needed. |
+
+Other measurements:
+
+- One-off deploys: Forwarder implementation 226,732 Energy ([195f067c…](https://nile.tronscan.org/#/transaction/195f067cd7a3e8e64db0600d65f5aa86f175ab756fcac2a87b15a781f7c93e4b)), SweepController 634,679 ([1f200146…](https://nile.tronscan.org/#/transaction/1f20014615a50c03abc83e20f6026285ccbe6e236799692f34691316a22a66c5)), canary clone 85,350 ([a6dcf744…](https://nile.tronscan.org/#/transaction/a6dcf744896763848b3f196e28c94a428753eabc46ef0015aca5ce8bc8c0c3cd)).
+- Deploying a clone on first sweep costs about 84k Energy (108,147 − 23,936), matching the canary. It is paid once per address that ever receives a deposit, not per issued address.
+- Batching barely changes per-child Energy; it saves bandwidth (about 64 bytes per extra child against 540 for a 1-child tx).
+- The whole run (deploys, 20 deposits, 4 sweeps) used about 241 TRX.
+- Nile USDT returns `false` on a successful transfer (`contractResult` all zeros), like mainnet USDT. The balance-delta check handled it.
+
+Caveat on the USDT numbers: on Nile test USDT a direct transfer costs 29,650 Energy, paid by the token's owner (`origin_energy_usage`), so depositors paid only bandwidth. Mainnet USDT costs more per transfer (commonly about 65k Energy to an existing holder). Sweep Energy on mainnet will therefore be higher than the figures above by roughly the difference. The clone-deploy part (~84k) does not depend on the token.
 
 ### If the Tron address doesn't match
 
