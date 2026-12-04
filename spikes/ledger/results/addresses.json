@@ -1,0 +1,46 @@
+{
+  "N": 10000000,
+  "tenants": 10,
+  "startedAt": "2026-12-04T07:10:58.245Z",
+  "calcPerSec": 34161,
+  "bulk": {
+    "copySeconds": 1137.1,
+    "rowsPerSec": 8795,
+    "indexBuildSeconds": 42.2,
+    "heapMB": 1347,
+    "indexesMB": 1853,
+    "totalMB": 3200
+  },
+  "insertOneMs": {
+    "n": 1000,
+    "p50": 1.322,
+    "p99": 3.528,
+    "max": 80.856
+  },
+  "insertBatch10kMs": {
+    "n": 5,
+    "p50": 1126.921,
+    "p99": 1446.678,
+    "max": 1446.678
+  },
+  "lookupByTronMs": {
+    "n": 10000,
+    "p50": 0.319,
+    "p99": 0.662,
+    "max": 4.623
+  },
+  "lookupByTenantIdxMs": {
+    "n": 10000,
+    "p50": 0.323,
+    "p99": 0.667,
+    "max": 3.792
+  },
+  "lookupsPerSecConcurrent20": 5215,
+  "matchBlock500Ms": {
+    "n": 1000,
+    "p50": 3.838,
+    "p99": 6.836,
+    "max": 9.191
+  },
+  "finishedAt": "2026-12-04T07:31:17.253Z"
+}

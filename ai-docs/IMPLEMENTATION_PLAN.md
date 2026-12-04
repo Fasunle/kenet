@@ -166,9 +166,11 @@ order or in parallel.
 - [ ] **0.4.2** Shortlist one Energy rental provider; test its API and failure behaviour.
 
 ### 0.5 Ledger under load
-- [ ] **0.5.1** Load 10M `child_addresses` rows; time issuance, lookup and matching.
+- [x] **0.5.1** Load 10M `child_addresses` rows; time issuance, lookup and matching.
+  Results: [`docs/spikes/5-ledger-under-load.md`](../docs/spikes/5-ledger-under-load.md).
 - [ ] **0.5.2** Concurrent holds on one balance. *Done when:* a test with 100 parallel withdrawals
   never overdraws (compare row locks vs SERIALIZABLE; pick one).
+  Test passes for both; recommendation is row locks. **Waiting for owner approval** before ticking.
 
 ### 0.6 One EVM address across chains
 - [ ] **0.6.1** Confirm a deterministic deployer exists on BNB Chain, Base, Polygon, Ethereum.
@@ -389,3 +391,5 @@ hardening, audit, mainnet pilot (12–15).
 - 2026-12-04: Plan moved to `ai-docs/`; review applied (failure reasons 1.C.3a, issuer-freeze risks, mainnet
   Energy inputs for 0.4.1, confirmation semantics, audit booking, deployed-check source). Spike 1 results
   written to `docs/spikes/1-tron-forwarders.md`.
+- 2026-12-04: Spike 0.5 run. 0.5.1 done (10M addresses: issue 1.3 ms, lookup 0.32 ms, match 500 recipients
+  3.8 ms, 3.2 GB). 0.5.2 test passes; row locks recommended over SERIALIZABLE (no false conflicts), pending approval.

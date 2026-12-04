@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "outDir": "dist"
   },
-  "include": ["hardhat.config.ts", "src", "test", "scripts"]
+  "include": ["hardhat.config.ts", "src", "test", "scripts", "spikes"]
 }

@@ -1,0 +1,15 @@
+# Spike 0.5 only: local Postgres 16 with default settings. Not the Phase 1 local stack (task 1.A.3).
+services:
+  ledger-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: spike
+      POSTGRES_PASSWORD: spike
+      POSTGRES_DB: ledger_spike
+    ports:
+      - "55432:5432"
+    shm_size: 1g
+    volumes:
+      - ledger-spike-data:/var/lib/postgresql/data
+volumes:
+  ledger-spike-data:

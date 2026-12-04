@@ -9,3 +9,4 @@ coverage
 coverage-ts
 coverage.json
 .nyc_output
+coverage-ledger

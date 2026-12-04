@@ -1,0 +1,437 @@
+{
+  "at": "2026-12-04T07:07:18.177Z",
+  "rows": [
+    {
+      "poolSize": 20,
+      "strategy": "row-lock",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 200.4,
+      "latencyMs": {
+        "n": 500,
+        "p50": 131.586,
+        "p99": 234.412,
+        "max": 240.511
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "row-lock",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 57.3,
+      "latencyMs": {
+        "n": 500,
+        "p50": 34.069,
+        "p99": 60.085,
+        "max": 60.128
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "row-lock",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 1653.9,
+      "latencyMs": {
+        "n": 500,
+        "p50": 845.623,
+        "p99": 1647.349,
+        "max": 1665.305
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "row-lock",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 94,
+      "latencyMs": {
+        "n": 500,
+        "p50": 51.891,
+        "p99": 115.927,
+        "max": 116.126
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "serializable",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 238.8,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 247,
+      "latencyMs": {
+        "n": 500,
+        "p50": 211.814,
+        "p99": 254.554,
+        "max": 264.43
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "serializable",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 214.4,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 293.4,
+      "latencyMs": {
+        "n": 500,
+        "p50": 123.22,
+        "p99": 283.21,
+        "max": 327.48
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "serializable",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 312.6,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 536.9,
+      "latencyMs": {
+        "n": 500,
+        "p50": 480.81,
+        "p99": 594.157,
+        "max": 594.279
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "serializable",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 597.6,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 979.9,
+      "latencyMs": {
+        "n": 500,
+        "p50": 426.015,
+        "p99": 999.506,
+        "max": 1067.418
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "unsafe",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 5,
+      "successesPerRound": 41,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 49.1,
+      "latencyMs": {
+        "n": 500,
+        "p50": 32.523,
+        "p99": 49.98,
+        "max": 50.559
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "unsafe",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 62.7,
+      "latencyMs": {
+        "n": 500,
+        "p50": 37.861,
+        "p99": 64.862,
+        "max": 64.913
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "unsafe",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 5,
+      "successesPerRound": 40,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 90.5,
+      "latencyMs": {
+        "n": 500,
+        "p50": 51.497,
+        "p99": 114.192,
+        "max": 114.545
+      }
+    },
+    {
+      "poolSize": 20,
+      "strategy": "unsafe",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 88.7,
+      "latencyMs": {
+        "n": 500,
+        "p50": 52.59,
+        "p99": 99.63,
+        "max": 99.682
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "row-lock",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 244.3,
+      "latencyMs": {
+        "n": 500,
+        "p50": 154.138,
+        "p99": 357.023,
+        "max": 364.085
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "row-lock",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 59.8,
+      "latencyMs": {
+        "n": 500,
+        "p50": 48.813,
+        "p99": 62.791,
+        "max": 62.867
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "row-lock",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 1622.6,
+      "latencyMs": {
+        "n": 500,
+        "p50": 847.384,
+        "p99": 1662.63,
+        "max": 1681.583
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "row-lock",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 74.1,
+      "latencyMs": {
+        "n": 500,
+        "p50": 53.577,
+        "p99": 85.112,
+        "max": 85.187
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "serializable",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 1077.2,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 783.8,
+      "latencyMs": {
+        "n": 500,
+        "p50": 727.34,
+        "p99": 831.437,
+        "max": 845.624
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "serializable",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 677.6,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 632,
+      "latencyMs": {
+        "n": 500,
+        "p50": 442.578,
+        "p99": 639.167,
+        "max": 656.076
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "serializable",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 33,
+      "retriesPerRound": 1232.4,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 909.4,
+      "latencyMs": {
+        "n": 500,
+        "p50": 837.284,
+        "p99": 962.883,
+        "max": 981.993
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "serializable",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 1218.2,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 1299.9,
+      "latencyMs": {
+        "n": 500,
+        "p50": 640.131,
+        "p99": 1320.622,
+        "max": 1337.979
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "unsafe",
+      "raceDelayMs": 0,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 5,
+      "successesPerRound": 80,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 51.7,
+      "latencyMs": {
+        "n": 500,
+        "p50": 44.757,
+        "p99": 51.976,
+        "max": 52.061
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "unsafe",
+      "raceDelayMs": 0,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 55.4,
+      "latencyMs": {
+        "n": 500,
+        "p50": 44.328,
+        "p99": 58.803,
+        "max": 59.611
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "unsafe",
+      "raceDelayMs": 5,
+      "scenario": "hot",
+      "rounds": 5,
+      "overdrawRounds": 5,
+      "successesPerRound": 80,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 63.1,
+      "latencyMs": {
+        "n": 500,
+        "p50": 47.133,
+        "p99": 64.32,
+        "max": 64.469
+      }
+    },
+    {
+      "poolSize": 80,
+      "strategy": "unsafe",
+      "raceDelayMs": 5,
+      "scenario": "spread",
+      "rounds": 5,
+      "overdrawRounds": 0,
+      "successesPerRound": 100,
+      "retriesPerRound": 0,
+      "retriesExhaustedPerRound": 0,
+      "wallMsPerRound": 72.5,
+      "latencyMs": {
+        "n": 500,
+        "p50": 51.052,
+        "p99": 74.806,
+        "max": 74.923
+      }
+    }
+  ]
+}
