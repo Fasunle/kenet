@@ -168,9 +168,9 @@ order or in parallel.
 ### 0.5 Ledger under load
 - [x] **0.5.1** Load 10M `child_addresses` rows; time issuance, lookup and matching.
   Results: [`docs/spikes/5-ledger-under-load.md`](../docs/spikes/5-ledger-under-load.md).
-- [ ] **0.5.2** Concurrent holds on one balance. *Done when:* a test with 100 parallel withdrawals
+- [x] **0.5.2** Concurrent holds on one balance. *Done when:* a test with 100 parallel withdrawals
   never overdraws (compare row locks vs SERIALIZABLE; pick one).
-  Test passes for both; recommendation is row locks. **Waiting for owner approval** before ticking.
+  **Decision (approved 2026-12-04): row locks** (`SELECT … FOR UPDATE` on the account row, READ COMMITTED).
 
 ### 0.6 One EVM address across chains
 - [ ] **0.6.1** Confirm a deterministic deployer exists on BNB Chain, Base, Polygon, Ethereum.
@@ -210,7 +210,7 @@ hardening, audit, mainnet pilot (12–15).
   *Done when:* an unbalanced insert fails the commit in a test.
 - [ ] **1.B.3 Ledger package.** `post(journal)`, `hold(account, amount, txId)`, `release(holdId)`,
   `captureHold(holdId, journal)`, `balance(account)`, `available(account)`. Unique
-  `(transaction_id, posting_kind)` makes retries no-ops. *Depends on:* 0.5.2 decision.
+  `(transaction_id, posting_kind)` makes retries no-ops. *Depends on:* 0.5.2 decision (row locks; lock accounts in ascending id order; retry on deadlock).
   *Done when:* property tests show no sequence of operations can overdraw or unbalance.
 - [ ] **1.B.4 Permissions.** The app DB role has INSERT only on `ledger_entries` and `audit_log`.
 - [ ] **1.B.5 Audit log.** Append-only with hash chain (`hash(prev_hash || row)`); hourly export to
@@ -393,3 +393,4 @@ hardening, audit, mainnet pilot (12–15).
   written to `docs/spikes/1-tron-forwarders.md`.
 - 2026-12-04: Spike 0.5 run. 0.5.1 done (10M addresses: issue 1.3 ms, lookup 0.32 ms, match 500 recipients
   3.8 ms, 3.2 GB). 0.5.2 test passes; row locks recommended over SERIALIZABLE (no false conflicts), pending approval.
+- 2026-12-04: Owner approved row locks for ledger holds (0.5.2 ticked). Merged plan review, coverage gate and Spike 0.5 to `main`.

@@ -3,8 +3,8 @@
 **Result: pass.**
 - **10M addresses:** Postgres handles 10 million child addresses comfortably.
 - **Concurrent withdrawals:** 100 parallel withdrawals on one balance never overdrew it.
-- **Recommendation: row locks** (`SELECT … FOR UPDATE` on the account row), not SERIALIZABLE.
-  Task 1.B.3 builds on this choice, so it needs owner approval.
+- **Decision: row locks** (`SELECT … FOR UPDATE` on the account row), not SERIALIZABLE.
+  Approved by the owner on 2026-12-04; task 1.B.3 builds on it.
 
 Code: `spikes/ledger/` (how to run: `spikes/ledger/README.md`). Raw numbers: `spikes/ledger/results/*.json`.
 Environment: Postgres 16.16 in Docker with default settings (128 MB shared buffers), on a laptop with
@@ -43,7 +43,7 @@ What this shows:
   no locking at all. A single hot account processes one hold at a time, about 2 ms each here, so roughly
   500 holds per second per account on this laptop.
 
-### Recommendation for 1.B.3 (needs approval)
+### Decision for 1.B.3 (approved 2026-12-04)
 
 - **Use row locks.** `placeHold` takes `SELECT … FOR UPDATE` on the account row in READ COMMITTED, checks
   the available balance, then inserts the hold, all in one short transaction.

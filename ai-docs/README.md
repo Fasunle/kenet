@@ -32,6 +32,8 @@ holds what an AI session needs in order to pick up the work correctly.
 - Nile test USDT returns `false` on successful transfers, like mainnet USDT. Its Energy is paid by the
   token owner, so Nile Energy numbers for USDT transfers are lower than mainnet.
 - `SweepFailed.reason` is always `Forwarder.TransferFailed()`; the token's own revert reason is not passed up.
+- Ledger holds use **row locks** (`SELECT … FOR UPDATE`, READ COMMITTED), not SERIALIZABLE. Owner-approved
+  decision from spike 0.5.2; see `docs/spikes/5-ledger-under-load.md`.
 - Windows: run `npm test` from a `C:\...` working directory. With `c:\...`, Node loads `chai` twice and
   chai-matcher assertions fail.
 - Nile receipts can take over 90 s and TronGrid DNS can fail briefly; scripts must be safe to re-run.
