@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { ethers } from "hardhat";
 import {
   predictEvmAddress,
+  predictTronAddress,
   predictTronAddressHex,
   saltFor,
   tronBase58ToHex41,
@@ -49,6 +50,14 @@ describe("Child address calculation", () => {
     const hex = tronBase58ToHex41("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
     expect(hex).to.equal("41a614f803b6fd780986a42c78ec9c7f77e6ded13c");
     expect(tronHex41ToBase58(hex)).to.equal("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+  });
+
+  it("matches the real TVM CREATE2 result on Nile (canary, 2026-12-04)", () => {
+    // tron:deploy on Nile: controller TF2CN9E2..., implementation TSGHoLJN..., salt saltFor("canary", 0).
+    // The clone landed at TNsvVphp... (tx a6dcf744...), confirming TVM's 0x41 CREATE2 prefix.
+    expect(predictTronAddress("TF2CN9E2t9L4SJZVbfGKhH1wZdVCsNyeBr", saltFor("canary", 0), "TSGHoLJNB8QTxfTJExfWQARHCPDMic3WMS")).to.equal(
+      "TNsvVphptEcNDAnGGMqajGc1X3L7yLVRJV",
+    );
   });
 
   it("gives a Tron address that differs from the EVM one only by formula prefix", () => {
@@ -218,7 +227,7 @@ describe("Tron script helpers", () => {
   it("energyLine reports bandwidth paid by burning TRX, not just staked/free bandwidth", () => {
     const line = energyLine("x", { receipt: { energy_usage_total: 1000, energy_fee: 210000, net_fee: 345000, result: "SUCCESS" } });
     expect(line).to.equal(
-      "x: energy 1000, bandwidth 0 (staked/free) + 0.345 TRX burned for bandwidth, TRX burned total 0.555, result SUCCESS",
+      "x: energy 1000, bandwidth 0 (staked/free) + 0.345 TRX burned for bandwidth, TRX burned total 0.555, result SUCCESS, tx ?",
     );
   });
 });

@@ -84,7 +84,7 @@ export async function deploy(tw: TronWeb, name: "Forwarder" | "SweepController" 
   const info = await waitForInfo(tw, signed.txID);
   if (info.receipt?.result !== "SUCCESS") throw new Error(`Deploy ${name} failed: ${JSON.stringify(info.receipt)}`);
   const address = tronHex41ToBase58((signed as any).contract_address);
-  console.log(`  ${name} deployed at ${address}  (energy ${info.receipt?.energy_usage_total ?? 0})`);
+  console.log(`  ${name} deployed at ${address}  (energy ${info.receipt?.energy_usage_total ?? 0}, tx ${signed.txID})`);
   return address;
 }
 
@@ -184,5 +184,5 @@ export function energyLine(label: string, info: any) {
   const energy = r.energy_usage_total ?? 0;
   const burnedTrx = ((r.energy_fee ?? 0) + (r.net_fee ?? 0)) / 1e6;
   const bandwidth = `bandwidth ${r.net_usage ?? 0} (staked/free) + ${(r.net_fee ?? 0) / 1e6} TRX burned for bandwidth`;
-  return `${label}: energy ${energy}, ${bandwidth}, TRX burned total ${burnedTrx}, result ${r.result ?? "?"}`;
+  return `${label}: energy ${energy}, ${bandwidth}, TRX burned total ${burnedTrx}, result ${r.result ?? "?"}, tx ${info.id ?? "?"}`;
 }

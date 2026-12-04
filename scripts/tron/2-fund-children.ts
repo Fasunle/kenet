@@ -6,7 +6,7 @@
  *   CHILDREN=3 AMOUNT=5 npm run tron:fund
  */
 import { predictTronAddress, saltFor } from "../../src/address";
-import { client, energyLine, envOr, evm20, loadDeployments, saveDeployments, send, tokenBalance } from "./common";
+import { call, client, energyLine, envOr, evm20, loadDeployments, saveDeployments, send, tokenBalance } from "./common";
 
 const TENANT = envOr("TENANT_ID", "bullafric-spike");
 
@@ -24,9 +24,11 @@ async function main() {
   console.log(`Funding ${n} undeployed child addresses with ${Number(amount) / 1e6} USDT each:`);
   for (const c of children) {
     const info = await send(tw, d.token, "transfer(address,uint256)", ["address", "uint256"], [evm20(c.address), amount]);
-    const code = await tw.trx.getContract(c.address).catch(() => null);
+    // Not tw.trx.getContract(): Tron keeps no contract metadata for CREATE2-created clones, so it
+    // reports every forwarder as undeployed. The controller's own registry is the source of truth.
+    const deployed = BigInt(await call(tw, d.controller, "forwarderOf(bytes32)", ["bytes32"], [c.salt])) !== 0n;
     console.log(
-      `  #${c.index} ${c.address}  balance ${(await tokenBalance(tw, d.token, c.address)) / 1_000_000n} USDT, deployed: ${code && (code as any).bytecode ? "yes" : "no"}`,
+      `  #${c.index} ${c.address}  balance ${(await tokenBalance(tw, d.token, c.address)) / 1_000_000n} USDT, deployed: ${deployed ? "yes" : "no"}`,
     );
     console.log(`     ${energyLine("deposit tx", info)}`);
   }
