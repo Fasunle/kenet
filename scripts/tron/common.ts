@@ -28,10 +28,12 @@ export function client(): TronWeb {
 }
 
 /** Reads ABI + bytecode from Hardhat artifacts (run `npm run compile` first). */
-export function artifact(name: "Forwarder" | "SweepController" | "TronUsdtLike") {
+export type ContractName = "Forwarder" | "SweepController" | "TronUsdtLike" | "FreezableToken";
+
+export function artifact(name: ContractName) {
   const file =
-    name === "TronUsdtLike"
-      ? "artifacts/contracts/mocks/MockTokens.sol/TronUsdtLike.json"
+    name === "TronUsdtLike" || name === "FreezableToken"
+      ? `artifacts/contracts/mocks/MockTokens.sol/${name}.json`
       : `artifacts/contracts/${name}.sol/${name}.json`;
   const json = JSON.parse(fs.readFileSync(path.join(__dirname, "../..", file), "utf8"));
   return { abi: json.abi, bytecode: json.bytecode as string, iface: new Interface(json.abi) };
@@ -63,7 +65,7 @@ export function encode(types: string[], values: unknown[]): string {
 }
 export const evm20 = to20;
 
-export async function deploy(tw: TronWeb, name: "Forwarder" | "SweepController" | "TronUsdtLike", types: string[] = [], values: unknown[] = []) {
+export async function deploy(tw: TronWeb, name: ContractName, types: string[] = [], values: unknown[] = []) {
   const { abi, bytecode } = artifact(name);
   const tx = await tw.transactionBuilder.createSmartContract(
     {

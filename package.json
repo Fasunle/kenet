@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "tron:deploy": "hardhat compile --quiet && ts-node scripts/tron/1-deploy.ts",
     "tron:fund": "ts-node scripts/tron/2-fund-children.ts",
-    "tron:sweep": "ts-node scripts/tron/3-sweep.ts"
+    "tron:sweep": "ts-node scripts/tron/3-sweep.ts",
+    "tron:frozen": "ts-node scripts/tron/4-frozen-child.ts"
   },
   "keywords": [],
   "author": "",

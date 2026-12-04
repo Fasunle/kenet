@@ -45,6 +45,7 @@ and sweeping 10 children in one tx; about 56k to re-sweep an already deployed ch
 npm run tron:deploy   # Forwarder implementation + SweepController (+ mock USDT if needed)
 npm run tron:fund     # compute 10 child addresses off-chain, send 25 USDT to each (nothing deployed)
 npm run tron:sweep    # sweep 1 child, then the other 9 in one tx; prints Energy for each
+npm run tron:frozen   # optional: 3 children of a freezable mock, 1 frozen; batch must still succeed
 ```
 
 Run `tron:fund` and `tron:sweep` again to measure sweeps of children that are already deployed.
@@ -62,7 +63,7 @@ SweepController [`TF2CN9E2…`](https://nile.tronscan.org/#/contract/TF2CN9E2t9L
 | Energy: deploy + sweep, 1 child | Record the number | **108,147** Energy; 540 bytes bandwidth (0.54 TRX); 11.35 TRX burned total. [c666942f…](https://nile.tronscan.org/#/transaction/c666942fc1412216e8e86258e2ce859d2446f5b6995369fec10d19d482d40f29) |
 | Energy: deploy + sweep, 9 children in one tx (per child) | Record the number | **107,123** per child (964,107 total); 1,052 bytes bandwidth (1.05 TRX); 97.46 TRX total, ≈10.83 TRX per child. [8b6a1179…](https://nile.tronscan.org/#/transaction/8b6a117987da816b298b9d4f9f3ca22852a770fdba7aa824e291178137e6683d) |
 | Energy: sweep only, already deployed (per child) | Record the number | **22,912** per child in a 9-child batch (206,208 total; 21.67 TRX, ≈2.41 TRX per child) [3bfaa615…](https://nile.tronscan.org/#/transaction/3bfaa61519a94b58aa32d300c4b2c4ef2acb39e3097fe624437a0a5bcd9e038b). 1 child alone: 23,936 (2.93 TRX) [210ff42b…](https://nile.tronscan.org/#/transaction/210ff42bd85116857e394b6f9b17273e878edb4388beaec6b94bdbfcb00fe05c). |
-| Does a failing child revert the batch? | No, it emits `SweepFailed` | Covered by local tests; not run on Nile |
+| Does a failing child revert the batch? | No, it emits `SweepFailed` | **Pass** (`npm run tron:frozen`). 3 undeployed children of a freezable mock, #1 frozen: tx SUCCESS, deployed 3, swept 2, failed 1; master +20, frozen child kept 10. 316,310 Energy, 32.3 TRX ([7f39e570…](https://nile.tronscan.org/#/transaction/7f39e5705a210885ca3db16d631d5c1a80993deae08ada587b3d1556fcc0def6)). The reason is `Forwarder.TransferFailed()`: the token's own revert message is not passed up. |
 | Does the bytecode run on TVM unmodified (solc 0.8.20, evmVersion paris)? | Deploys and runs | **Pass.** Hardhat's stock solc 0.8.20 output; no Tron solc needed. |
 
 Other measurements:
