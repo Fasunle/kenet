@@ -23,6 +23,11 @@ async function main() {
 
   console.log(`Funding ${n} undeployed child addresses with ${Number(amount) / 1e6} USDT each:`);
   for (const c of children) {
+    // Re-run safety: if a previous run timed out mid-way, don't fund the same child twice.
+    if ((await tokenBalance(tw, d.token, c.address)) >= amount) {
+      console.log(`  #${c.index} ${c.address}  already holds >= ${Number(amount) / 1e6} USDT, skipping`);
+      continue;
+    }
     const info = await send(tw, d.token, "transfer(address,uint256)", ["address", "uint256"], [evm20(c.address), amount]);
     // Not tw.trx.getContract(): Tron keeps no contract metadata for CREATE2-created clones, so it
     // reports every forwarder as undeployed. The controller's own registry is the source of truth.

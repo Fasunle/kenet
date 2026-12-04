@@ -123,7 +123,7 @@ export async function tokenBalance(tw: TronWeb, token: string, holder: string): 
   return BigInt(hex === "0x" ? 0 : hex);
 }
 
-export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 90_000): Promise<any> {
+export async function waitForInfo(tw: TronWeb, txid: string, timeoutMs = 180_000): Promise<any> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const info: any = await tw.trx.getTransactionInfo(txid);
