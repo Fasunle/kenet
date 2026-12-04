@@ -14,8 +14,9 @@ Claude Code. Work top to bottom. Tick a task (`[x]`) only when its **Done when**
 ## How to use this file (for Claude Code)
 
 1. Find the first unticked task whose **Depends on** tasks are all ticked. Do that one.
-2. Read the "Design rules" section before writing any code. Do not change a rule without asking.
+2. Follow [`SDLC.md`](SDLC.md) for every task. Read the "Design rules" section before writing any code. Do not change a rule without asking.
 3. Keep each task to one branch and one pull request. Write tests first where the task touches money.
+   Until the repo has a GitHub remote, a task is one local branch with small commits, merged after review.
 4. When a task is done, tick it here in the same pull request and add one line under "Progress log".
 5. If a task turns out to be wrong or too big, stop and say so. Don't quietly change scope.
 6. Never use mainnet keys or real funds unless a task says "mainnet" explicitly and I have approved it.
@@ -28,7 +29,8 @@ Claude Code. Work top to bottom. Tick a task (`[x]`) only when its **Done when**
 It is a CREATE2 *forwarder* contract (an EIP-1167 clone) whose address is calculated off-chain
 from a salt. Issuing an address is a database insert: no key, no transaction. The contract is
 deployed only at its first sweep or payout. Each child has one EVM address (the same on every EVM
-chain) and one Tron address, both from the same salt.
+chain, because the Controller is deployed at the same address on each chain; see 0.6) and one Tron
+address, both from the same salt.
 
 **Gas.** Platform *relayer* accounts send every transaction and pay the gas (ETH/BNB/POL on EVM,
 Energy from staked or rented TRX on Tron). Children never hold gas.
@@ -125,7 +127,8 @@ later phases add chains, tenants and volume.
 ## Phase 0: Spikes (weeks 1–3)
 
 Each spike writes its results to `docs/spikes/<n>-<name>.md`: what was tried, numbers, pass/fail,
-and any change the spec needs.
+and any change the spec needs. Spikes 0.2–0.6 do not depend on each other or on 0.1; run them in any
+order or in parallel.
 
 ### 0.1 Tron forwarders (code: `contracts/`, `scripts/tron/`)
 - [x] **0.1.1** Set up the spike locally. *Done when:* `npm install` works.
@@ -137,13 +140,17 @@ and any change the spec needs.
   funds to master; a second fund + sweep measures already-deployed sweeps.
 - [x] **0.1.5** Record results. *Done when:* the README table is filled (Energy for 1 child,
   per child in a batch, per child already deployed; bandwidth; TRX burned; tronscan links).
+  Results file: [`docs/spikes/1-tron-forwarders.md`](../docs/spikes/1-tron-forwarders.md).
 
 ### 0.2 Tron deposit indexing
 - [ ] **0.2.1** Run a java-tron full node on Nile (document size and sync time; estimate mainnet).
 - [ ] **0.2.2** Stream every USDT `Transfer` event; match recipients against a 10M-address set
   (Redis set or in-memory). *Done when:* matches print in under 1s of block arrival.
 - [ ] **0.2.3** Measure catch-up after a 1-hour stop. *Done when:* blocks/second is recorded.
-- [ ] **0.2.4** Simulate a dropped block. *Done when:* the reversal path is shown working at 19 confirmations.
+- [ ] **0.2.4** Simulate a dropped block. *Done when:* a dropped block before 19 confirmations removes the
+  pending deposit without a credit, and the reversal path for an already-credited deposit is shown working.
+  Note: on Tron a block 19 deep is solidified (final), so reversing a credited deposit is a safety path that
+  should never trigger in practice. Compare counting 19 blocks with reading the node's solidified-block API.
 
 ### 0.3 Turnkey
 - [ ] **0.3.1** Sign a Tron transaction id and an EIP-712 `Payout` with Turnkey keys.
@@ -152,6 +159,10 @@ and any change the spec needs.
 
 ### 0.4 Energy economics
 - [ ] **0.4.1** Cost model: staked TRX vs rented Energy at 1k / 10k / 100k transfers per day (spreadsheet in `docs/spikes`).
+  Inputs from Spike 1: ~84k Energy to deploy a clone (once per child that ever receives funds); ~23k per
+  already-deployed child in a batch sweep. Both were measured with Nile test USDT, whose transfers are cheap
+  and paid by its owner, so add the mainnet USDT transfer cost. Source it from a read-only mainnet estimate
+  (needs approval) or published figures, marked as estimates. Also derive the minimum deposit worth sweeping.
 - [ ] **0.4.2** Shortlist one Energy rental provider; test its API and failure behaviour.
 
 ### 0.5 Ledger under load
@@ -189,7 +200,7 @@ hardening, audit, mainnet pilot (12–15).
 ### 1.B Database and ledger
 
 - [ ] **1.B.1 Migrations** for: `tenants`, `chains`, `assets`, `master_wallets`, `child_addresses`,
-  `forwarder_deployments`, `relayer_accounts`, `gas_sponsorship_policies`, `transactions`,
+  `forwarder_deployments` (filled from `ForwarderDeployed` events), `relayer_accounts`, `gas_sponsorship_policies`, `transactions`,
   `ledger_accounts`, `ledger_entries` (partitioned monthly), `outbox_events`, `webhook_endpoints`,
   `webhook_deliveries`, `reconciliation_runs`, `reconciliation_breaks`, `audit_log`.
   *Done when:* migrations run up and down cleanly in CI.
@@ -210,9 +221,13 @@ hardening, audit, mainnet pilot (12–15).
 - [ ] **1.C.2 Caps and roles.** Per-asset daily payout cap; `GUARDIAN` pause; `ADMIN` behind a 48-hour
   timelock for master, caps and roles; `SWEEPER` role for relayers.
 - [ ] **1.C.3 Native TRX sweep** and a rescue path for unsupported tokens (needs ADMIN).
+- [ ] **1.C.3a Failure reasons.** The Forwarder passes the token's revert data up, so `SweepFailed.reason`
+  shows why a child failed (today it is always `Forwarder.TransferFailed()`). *Done when:* a test shows a
+  frozen child's `SweepFailed` carries the token's own reason.
 - [ ] **1.C.4 Tests.** Unit tests for every revert path; Foundry fuzz tests on sweep and payout;
   invariant: no call sequence moves funds anywhere except master or a correctly signed payout.
-- [ ] **1.C.5 External audit.** *Done when:* every finding is fixed or accepted in writing.
+- [ ] **1.C.5 External audit.** Book the auditor by week 6; freeze 1.C.1–1.C.4 by week 10 so the audit
+  runs on final code. *Done when:* every finding is fixed or accepted in writing.
 - [ ] **1.C.6 Mainnet deploy (needs approval).** Deploy, run the canary, record addresses in `chains`.
 
 ### 1.D Keys and signing
@@ -231,12 +246,15 @@ hardening, audit, mainnet pilot (12–15).
 
 - [ ] **1.E.1 Node.** java-tron full node on mainnet (EC2 + EBS), with TronGrid as fallback.
 - [ ] **1.E.2 Chain adapter (`packages/chain-tron`).** Send, call, simulate (`triggerconstantcontract`
-  checked for REVERT), read Energy and Bandwidth used, base58/hex conversion.
+  checked for REVERT), read Energy and Bandwidth used (including bandwidth paid by burning TRX, `net_fee`), base58/hex conversion.
+  Decide whether a child is deployed from `forwarderOf(salt)` or `ForwarderDeployed` events: Tron's
+  `getcontract` returns nothing for CREATE2-created clones.
 - [ ] **1.E.3 Listener (`apps/listener-tron`).** Reads blocks in order; stores block hash + parent hash;
   extracts USDT `Transfer` events; matches recipients against the child address set; writes
   `transactions` (deposit, `pending_confirmations`) with unique `(chain_id, tx_hash, log_index)`.
-- [ ] **1.E.4 Confirmations.** After 19 blocks: ledger credit + `deposit.success` in one DB transaction.
-- [ ] **1.E.5 Dropped blocks.** On a parent-hash mismatch, walk back, mark affected deposits, post
+- [ ] **1.E.4 Confirmations.** After 19 blocks (solidified, i.e. final on Tron): ledger credit + `deposit.success`
+  in one DB transaction.
+- [ ] **1.E.5 Dropped blocks.** Normally this only affects pending (not yet credited) deposits. On a parent-hash mismatch, walk back, mark affected deposits, post
   reversals for credited ones, emit `deposit.reversed`, re-scan. *Done when:* a replayed fork in a test
   produces the right postings.
 - [ ] **1.E.6 RPC router.** Health checks, block-lag detection, failover node → TronGrid.
@@ -269,8 +287,8 @@ hardening, audit, mainnet pilot (12–15).
 - [ ] **1.G.2 Energy.** Stake TRX for baseline Energy/Bandwidth (sized from 0.4.1); rent Energy for peaks;
   burn TRX as last resort with a budget alarm.
 - [ ] **1.G.3 Sweeping service.** Triggers: threshold, schedule (every 15 min on Tron), master liquidity,
-  tenant refund-window delay. Batch builder sized by Energy budget. Per-child failure → retry 3 times →
-  `auto_sweep = false` + ops case. Postings only from confirmed per-child `Swept` events.
+  tenant refund-window delay. Batch builder sized by Energy budget. Per-child failure → classify by `SweepFailed.reason` (1.C.3a): issuer
+  freeze → no retry, `auto_sweep = false` + ops case; other failures → retry 3 times → `auto_sweep = false` + ops case. Postings only from confirmed per-child `Swept` events.
 - [ ] **1.G.4 Gas accounting.** Postings for each `gas_payer` mode: platform expense, tenant fee
   (+ markup), or deducted from the amount.
 
@@ -280,7 +298,9 @@ hardening, audit, mainnet pilot (12–15).
   `event_id`, exponential backoff ~10 attempts over 24h, dead letters, replay endpoint, auto-disable
   failing endpoints with an email alert.
 - [ ] **1.H.2 Event match (`apps/recon`).** Every confirmed `Payout`/`Swept` event must match an approved
-  ledger row; an unmatched outbound event pauses the Controller (GUARDIAN) and pages on-call.
+  ledger row; an unmatched outbound event pauses the Controller (GUARDIAN) and pages on-call. Check `Swept.amount` against
+  the master's actual balance change: `Swept` records what left the child, which differs from what arrived if
+  USDT's transfer fee is ever switched on.
 - [ ] **1.H.3 Balance reconciliation.** Hourly masters and relayers; daily active children; weekly all
   children with history; daily solvency (liabilities ≤ holdings). Pinned block number; reads from two sources.
 - [ ] **1.H.4 Breaks queue.** In-flight auto-explained; the rest become `reconciliation_breaks`; zero
@@ -296,7 +316,8 @@ hardening, audit, mainnet pilot (12–15).
 
 - [ ] **1.J.1 NGN wallet** consumes `deposit.success` (credit NGN) and `deposit.reversed` (claw back or receivable).
 - [ ] **1.J.2 Refund/withdrawal calls** from the NGN funding flow, with idempotency keys.
-- [ ] **1.J.3 Runbooks.** Stuck transaction, relayer out of Energy, break investigation, pause/unpause, key rotation.
+- [ ] **1.J.3 Runbooks.** Stuck transaction, relayer out of Energy, break investigation, pause/unpause, key rotation,
+  master wallet frozen by the token issuer.
 - [ ] **1.J.4 Mainnet pilot (needs approval).** Staff funds only, low daily caps; widen caps weekly.
 
 **Phase 1 gate:** audit passed (1.C.5) and 14 consecutive days of clean reconciliation on mainnet.
@@ -352,6 +373,8 @@ hardening, audit, mainnet pilot (12–15).
 | Stolen relayer key | Sweeps only reach masters; payouts need authorizer signature |
 | Stolen authorizer key | On-chain daily cap, event match auto-pause (1.H.2) |
 | Energy costs higher than modelled | Spike 0.4, per-tenant budgets, gas ceilings |
+| Issuer (Tether) freezes a child | Per-child `try/catch`: the batch continues (verified on Nile); `SweepFailed` + ops case (1.G.3) |
+| Issuer freezes a master: every sweep fails; changing master waits 48h on the timelock | Runbook (1.J.3). Open question: pre-approve a standby master so the switch is fast |
 | Contract bug | Small immutable forwarder, fuzz/invariant tests, external audit, timelocked admin |
 | Regulatory | Counsel before external tenants (3.5) and before US (4.5) |
 
@@ -363,3 +386,6 @@ hardening, audit, mainnet pilot (12–15).
 - 2026-12-04: 0.1.2–0.1.5 done. Canary passed: TVM CREATE2 = `0x41` prefix, as predicted. Energy per child:
   ~108k deploy + sweep, ~23k sweep only (Nile test USDT; mainnet USDT costs more). A frozen child
   does not revert a batch on TVM (`npm run tron:frozen`). Results table in the root `README.md`.
+- 2026-12-04: Plan moved to `ai-docs/`; review applied (failure reasons 1.C.3a, issuer-freeze risks, mainnet
+  Energy inputs for 0.4.1, confirmation semantics, audit booking, deployed-check source). Spike 1 results
+  written to `docs/spikes/1-tron-forwarders.md`.

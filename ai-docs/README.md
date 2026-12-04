@@ -6,9 +6,10 @@ holds what an AI session needs in order to pick up the work correctly.
 
 ## Read in this order
 
-1. [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the plan for the whole build. Start with
+1. [`SDLC.md`](SDLC.md): how every feature is built, from requirements to merge. Follow it for every task.
+2. [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the plan for the whole build. Start with
    "How to use this file" and "Design rules". Pick the first unticked task whose dependencies are ticked.
-2. The root [`README.md`](../README.md): Spike 1 (Tron forwarders): how to run it and the measured results.
+3. The root [`README.md`](../README.md): Spike 1 (Tron forwarders): how to run it and the measured results.
 
 ## Rules that are easy to miss
 
@@ -18,6 +19,8 @@ holds what an AI session needs in order to pick up the work correctly.
 - **Never print or commit secrets.** `.env` and `deployments/` are gitignored.
 - **Tick a task only when its "Done when" check passes**, and add a line to the plan's progress log.
 - **If a task is wrong or too big, stop and say so.** Don't change scope quietly.
+
+`features/` holds one design doc per task (SDLC stage 2).
 
 ## Facts learned so far (verified, not assumptions)
 
