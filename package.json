@@ -26,7 +26,7 @@
   "license": "ISC",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "tronweb": "^6.5.2"
+    "tronweb": "^6.5.3"
   },
   "devDependencies": {
     "@noble/hashes": "^1.8.0",
